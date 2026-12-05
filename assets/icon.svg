@@ -1,4 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0284c7"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">R</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E222B"/>
+      <stop offset="100%" stop-color="#0E1015"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+  </defs>
+  <rect x="44" y="44" width="936" height="936" rx="210" fill="url(#bg)" stroke="#334155" stroke-width="14"/>
+  <!-- 4 Amiga channel grid columns -->
+  <line x1="278" y1="150" x2="278" y2="874" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6"/>
+  <line x1="512" y1="150" x2="512" y2="874" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6"/>
+  <line x1="746" y1="150" x2="746" y2="874" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6"/>
+  <!-- Beat rows -->
+  <rect x="120" y="250" width="784" height="64" rx="14" fill="#38BDF8" fill-opacity="0.14"/>
+  <rect x="120" y="690" width="784" height="56" rx="14" fill="#FBBF24" fill-opacity="0.10"/>
+  <!-- Paula Oscilloscope Waveform -->
+  <path d="M 110 512 L 210 512 L 265 310 L 340 715 L 420 265 L 512 690 L 605 320 L 690 660 L 765 395 L 825 512 L 914 512"
+        fill="none" stroke="url(#wave)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Corner LED -->
+  <circle cx="840" cy="190" r="24" fill="#F43F5E"/>
 </svg>

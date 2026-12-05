@@ -1,0 +1,106 @@
+import XCTest
+@testable import TrackerCore
+
+final class TrackerCoreTests: XCTestCase {
+    func testPeriodTableRoundTrip() {
+        // C-1 = 856, C-2 = 428, C-3 = 214, B-3 = 113
+        XCTAssertEqual(PeriodTable.period(forNoteIndex: 0), 856)
+        XCTAssertEqual(PeriodTable.period(forNoteIndex: 12), 428)
+        XCTAssertEqual(PeriodTable.period(forNoteIndex: 24), 214)
+        XCTAssertEqual(PeriodTable.period(forNoteIndex: 35), 113)
+
+        XCTAssertEqual(PeriodTable.noteString(forPeriod: 856), "C-1")
+        XCTAssertEqual(PeriodTable.noteString(forPeriod: 428), "C-2")
+        XCTAssertEqual(PeriodTable.noteString(forPeriod: 214), "C-3")
+        XCTAssertEqual(PeriodTable.noteString(forPeriod: 113), "B-3")
+        XCTAssertEqual(PeriodTable.noteString(forPeriod: 0), "---")
+    }
+
+    func testModCodecRoundTrip4Channel() throws {
+        let original = DemoModuleFactory.makeDemoModule()
+        let encoded = ModCodec.encode(original)
+        let decoded = try ModCodec.decode(encoded)
+
+        XCTAssertEqual(decoded.title, original.title)
+        XCTAssertEqual(decoded.channelCount, 4)
+        XCTAssertEqual(decoded.formatTag, .mk)
+        XCTAssertEqual(decoded.orders, original.orders)
+        XCTAssertEqual(decoded.patterns.count, original.patterns.count)
+        XCTAssertEqual(decoded.patterns[0][0, 0], original.patterns[0][0, 0])
+        XCTAssertEqual(decoded.patterns[1][0, 3], original.patterns[1][0, 3])
+        XCTAssertEqual(decoded.samples[0].name, original.samples[0].name)
+        XCTAssertEqual(decoded.samples[0].data.count, original.samples[0].data.count)
+        XCTAssertEqual(decoded.samples[3].isLooped, true)
+    }
+
+    func testModCodecRoundTrip8Channel() throws {
+        var mod = DemoModuleFactory.makeDemoModule()
+        mod.title = "Eight Chan Test"
+        mod.setChannelCount(8)
+        mod.patterns[0][4, 7] = PatternCell(period: 428, sample: 4, effect: 0xC, effectParam: 0x30)
+
+        let encoded = ModCodec.encode(mod)
+        let decoded = try ModCodec.decode(encoded)
+
+        XCTAssertEqual(decoded.channelCount, 8)
+        XCTAssertEqual(decoded.formatTag, .chn8)
+        XCTAssertEqual(decoded.patterns[0][4, 7], PatternCell(period: 428, sample: 4, effect: 0xC, effectParam: 0x30))
+    }
+
+    func testEngineOfflineRenderProducesAudio() {
+        let mod = DemoModuleFactory.makeDemoModule()
+        let engine = TrackerEngine(module: mod)
+        engine.play(fromOrder: 0, patternOnly: false)
+
+        let (left, right) = engine.renderOffline(frameCount: 4410, sampleRate: 44_100)
+        let maxL = left.map { abs($0) }.max() ?? 0
+        let maxR = right.map { abs($0) }.max() ?? 0
+
+        XCTAssertGreaterThan(maxL, 0.05, "Expected audible audio on left channel")
+        XCTAssertGreaterThan(maxR, 0.05, "Expected audible audio on right channel")
+    }
+
+    func testSampleDSPAndLibraryPresets() {
+        var smp = Sample(id: 1, name: "Quiet", data: [0, 0, 0, 0, 10, 20, -15, 0, 0, 0])
+        SampleDSP.trimSilence(&smp, threshold: 3)
+        XCTAssertEqual(smp.data.count, 4)
+
+        SampleDSP.normalize(&smp)
+        let peak = smp.data.map { abs(Int($0)) }.max() ?? 0
+        XCTAssertGreaterThanOrEqual(peak, 120)
+
+        let beforeRev = smp.data
+        SampleDSP.reverse(&smp)
+        XCTAssertEqual(smp.data, beforeRev.reversed())
+
+        for preset in AmigaLibraryPreset.allCases {
+            let generated = preset.makeSample(slotId: 1)
+            XCTAssertFalse(generated.data.isEmpty, "Preset \(preset.rawValue) should generate PCM data")
+        }
+    }
+
+    func testWAVEncoderProducesValidRIFFHeader() {
+        let wav = AudioExporter.encodeWAV16Stereo(left: [0.0, 0.5, -0.5, 0.0], right: [0.0, -0.5, 0.5, 0.0], sampleRate: 44_100)
+        XCTAssertEqual(wav.count, 44 + 4 * 4)
+        XCTAssertEqual(String(bytes: wav[0..<4], encoding: .ascii), "RIFF")
+        XCTAssertEqual(String(bytes: wav[8..<12], encoding: .ascii), "WAVE")
+    }
+
+    func testBreakbeatSlicerAndSampleWAVExport() throws {
+        let smp = SampleLoader.generate(waveform: .chordMinor, slotId: 1)
+        let even = SampleDSP.detectSliceOffsets(data: smp.data, sliceCount: 8, transientBased: false)
+        XCTAssertEqual(even.count, 8)
+        XCTAssertEqual(even.first, 0)
+
+        let trans = SampleDSP.detectSliceOffsets(data: smp.data, sliceCount: 4, transientBased: true)
+        XCTAssertEqual(trans.count, 4)
+        XCTAssertEqual(trans, trans.sorted())
+
+        let tmpURL = FileManager.default.temporaryDirectory.appendingPathComponent("rtracker_test_smp.wav")
+        defer { try? FileManager.default.removeItem(at: tmpURL) }
+        try AudioExporter.exportSampleWAV(sample: smp, to: tmpURL)
+        let exported = try Data(contentsOf: tmpURL)
+        XCTAssertEqual(String(bytes: exported[0..<4], encoding: .ascii), "RIFF")
+        XCTAssertEqual(exported.count, 44 + smp.data.count * 2)
+    }
+}
