@@ -522,104 +522,34 @@ struct SampleBankSidebar: View {
                 ScrollView {
                     LazyVStack(spacing: 1) {
                         ForEach(vm.module.samples) { sample in
-                            let isSelected = sample.id == vm.selectedSample
-                            HStack(spacing: 8) {
-                                Text(String(format: "%02X", sample.id))
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(isSelected ? StudioTheme.amber : StudioTheme.textSecondary)
-                                    .frame(width: 22, alignment: .leading)
-
-                                Text(sample.name.isEmpty ? (sample.isEmpty ? "—" : "Sample \(sample.id)") : sample.name)
-                                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular, design: .monospaced))
-                                    .foregroundStyle(sample.isEmpty ? StudioTheme.textMuted : StudioTheme.textPrimary)
-                                    .lineLimit(1)
-
-                                Spacer(minLength: 4)
-
-                                if vm.midiSampleRoutes[sample.id] != nil {
-                                    Text("MIDI")
-                                        .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                                        .foregroundStyle(.black)
-                                        .padding(.horizontal, 3.5)
-                                        .padding(.vertical, 1)
-                                        .background(StudioTheme.emerald)
-                                        .cornerRadius(2.5)
-                                }
-
-                                if sample.isLooped {
-                                    Image(systemName: "repeat")
-                                        .font(.system(size: 8.5, weight: .bold))
-                                        .foregroundStyle(StudioTheme.emerald)
-                                }
-
-                                Text(sample.isEmpty ? "" : "\(sample.data.count)")
-                                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(StudioTheme.textMuted)
-                                    .frame(width: 48, alignment: .trailing)
-
-                                Text(sample.isEmpty ? "" : String(format: "%02d", sample.volume))
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                    .foregroundStyle(isSelected ? StudioTheme.amber : StudioTheme.textSecondary)
-                                    .frame(width: 22, alignment: .trailing)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(
-                                dropTargetSlot == sample.id ? StudioTheme.cyan.opacity(0.24) :
-                                (isSelected ? StudioTheme.amber.opacity(0.16) : Color.clear)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .stroke(
-                                        dropTargetSlot == sample.id ? StudioTheme.cyan :
-                                        (isSelected ? StudioTheme.amber.opacity(0.45) : Color.clear),
-                                        lineWidth: 1
-                                    )
-                            )
-                            .cornerRadius(4)
-                            .contentShape(Rectangle())
-                            .id(sample.id)
-                            .onTapGesture {
-                                vm.focusPane(.samples)
-                                vm.selectedSample = sample.id
-                            }
-                            .onTapGesture(count: 2) {
-                                vm.focusPane(.samples)
-                                vm.selectedSample = sample.id
-                                vm.auditionSelectedSample(toggleIfLooped: true)
-                            }
-                            .onDrop(
-                                of: [.fileURL],
-                                isTargeted: Binding(
-                                    get: { dropTargetSlot == sample.id },
-                                    set: { targeted in dropTargetSlot = targeted ? sample.id : (dropTargetSlot == sample.id ? nil : dropTargetSlot) }
-                                )
-                            ) { providers in
-                                guard let provider = providers.first else { return false }
-                                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                                    guard let url else { return }
-                                    Task { @MainActor in
-                                        vm.importSample(from: url, intoSlot: sample.id)
-                                    }
-                                }
-                                return true
-                            }
-                            .contextMenu {
-                                Button("Audition Sample") {
+                            SampleSlotRow(
+                                sample: sample,
+                                isSelected: sample.id == vm.selectedSample,
+                                hasMIDIRoute: vm.midiSampleRoutes[sample.id] != nil,
+                                isDropTarget: dropTargetSlot == sample.id,
+                                onSelect: {
+                                    vm.focusPane(.samples)
+                                    vm.selectedSample = sample.id
+                                },
+                                onDoubleClick: {
+                                    vm.focusPane(.samples)
                                     vm.selectedSample = sample.id
                                     vm.auditionSelectedSample(toggleIfLooped: true)
-                                }
-                                .disabled(sample.isEmpty)
-                                Button("Export Sample as .wav...") {
+                                },
+                                onDropTargeted: { targeted in
+                                    dropTargetSlot = targeted ? sample.id : (dropTargetSlot == sample.id ? nil : dropTargetSlot)
+                                },
+                                onImportURL: { url in
+                                    vm.importSample(from: url, intoSlot: sample.id)
+                                },
+                                onExportWAV: {
                                     vm.exportSampleWAVPanel(slotId: sample.id)
-                                }
-                                .disabled(sample.isEmpty)
-                                Divider()
-                                Button("Clear Slot") {
+                                },
+                                onClear: {
                                     vm.clearSampleSlot(sample.id)
                                 }
-                                .disabled(sample.isEmpty)
-                            }
+                            )
+                            .id(sample.id)
                         }
                     }
                     .padding(6)
@@ -640,6 +570,109 @@ struct SampleBankSidebar: View {
         .cornerRadius(8)
         .onTapGesture {
             vm.focusPane(.samples)
+        }
+    }
+}
+
+/// Extracted sample row for fast SwiftUI type-checking across all Swift versions.
+private struct SampleSlotRow: View {
+    let sample: Sample
+    let isSelected: Bool
+    let hasMIDIRoute: Bool
+    let isDropTarget: Bool
+    let onSelect: () -> Void
+    let onDoubleClick: () -> Void
+    let onDropTargeted: (Bool) -> Void
+    let onImportURL: (URL) -> Void
+    let onExportWAV: () -> Void
+    let onClear: () -> Void
+
+    private var rowBackground: Color {
+        if isDropTarget { return StudioTheme.cyan.opacity(0.24) }
+        if isSelected { return StudioTheme.amber.opacity(0.16) }
+        return .clear
+    }
+
+    private var rowBorder: Color {
+        if isDropTarget { return StudioTheme.cyan }
+        if isSelected { return StudioTheme.amber.opacity(0.45) }
+        return .clear
+    }
+
+    private var displayName: String {
+        if !sample.name.isEmpty { return sample.name }
+        return sample.isEmpty ? "—" : "Sample \(sample.id)"
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(String(format: "%02X", sample.id))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .foregroundStyle(isSelected ? StudioTheme.amber : StudioTheme.textSecondary)
+                .frame(width: 22, alignment: .leading)
+
+            Text(displayName)
+                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular, design: .monospaced))
+                .foregroundStyle(sample.isEmpty ? StudioTheme.textMuted : StudioTheme.textPrimary)
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
+            if hasMIDIRoute {
+                Text("MIDI")
+                    .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 3.5)
+                    .padding(.vertical, 1)
+                    .background(StudioTheme.emerald)
+                    .cornerRadius(2.5)
+            }
+
+            if sample.isLooped {
+                Image(systemName: "repeat")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(StudioTheme.emerald)
+            }
+
+            Text(sample.isEmpty ? "" : "\(sample.data.count)")
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundStyle(StudioTheme.textMuted)
+                .frame(width: 48, alignment: .trailing)
+
+            Text(sample.isEmpty ? "" : String(format: "%02d", sample.volume))
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(isSelected ? StudioTheme.amber : StudioTheme.textSecondary)
+                .frame(width: 22, alignment: .trailing)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(rowBackground)
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(rowBorder, lineWidth: 1))
+        .cornerRadius(4)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onSelect)
+        .onTapGesture(count: 2, perform: onDoubleClick)
+        .onDrop(
+            of: [.fileURL],
+            isTargeted: Binding(get: { isDropTarget }, set: { onDropTargeted($0) })
+        ) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url else { return }
+                Task { @MainActor in
+                    onImportURL(url)
+                }
+            }
+            return true
+        }
+        .contextMenu {
+            Button("Audition Sample", action: onDoubleClick)
+                .disabled(sample.isEmpty)
+            Button("Export Sample as .wav...", action: onExportWAV)
+                .disabled(sample.isEmpty)
+            Divider()
+            Button("Clear Slot", action: onClear)
+                .disabled(sample.isEmpty)
         }
     }
 }
