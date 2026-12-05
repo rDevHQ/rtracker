@@ -85,7 +85,7 @@ struct rTrackerApp: App {
             }
 
             CommandGroup(after: .help) {
-                Button("Buy Me a Coffee (Support rTracker)...") {
+                Button("Buy Me a Beer (Support rTracker)...") {
                     if let url = URL(string: "https://www.buymeacoffee.com/ragonline") {
                         NSWorkspace.shared.open(url)
                     }

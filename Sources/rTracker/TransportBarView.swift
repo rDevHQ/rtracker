@@ -305,8 +305,8 @@ struct TransportBarView: View {
 
             Divider().frame(height: 24).overlay(StudioTheme.border)
 
-            // Support / Buy Me a Coffee Pill
-            CoffeeSupportButton()
+            // Support / Buy Me a Beer Pill
+            BeerSupportButton()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -452,7 +452,7 @@ private struct StereoMasterMeter: View {
     }
 }
 
-private struct CoffeeSupportButton: View {
+private struct BeerSupportButton: View {
     @State private var isHovering = false
     private let url = URL(string: "https://www.buymeacoffee.com/ragonline")!
 
@@ -461,9 +461,9 @@ private struct CoffeeSupportButton: View {
             NSWorkspace.shared.open(url)
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "cup.and.saucer.fill")
+                Image(systemName: "mug.fill")
                     .font(.system(size: 10.5, weight: .semibold))
-                Text("Coffee")
+                Text("Beer")
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
             }
             .foregroundStyle(StudioTheme.amber)
@@ -482,6 +482,6 @@ private struct CoffeeSupportButton: View {
         .onHover { hovering in
             isHovering = hovering
         }
-        .help("rTracker is free forever — buy the author a coffee or beer!")
+        .help("rTracker is free forever — buy the author a beer!")
     }
 }

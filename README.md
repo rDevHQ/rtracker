@@ -239,5 +239,5 @@ You can also open `Package.swift` directly in Xcode.
 ## License, Support & Feedback
 
 - **License**: Free for personal and non-commercial use under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (not for resale or commercial use).
-- **Support**: rTracker is free forever. If it brings back good Amiga memories or helps you make music, you can **[Buy Me a Coffee](https://www.buymeacoffee.com/ragonline)**!
+- **Support**: rTracker is free forever. If it brings back good Amiga memories or helps you make music, you can **[Buy Me a Beer](https://www.buymeacoffee.com/ragonline)**!
 - **Bug Reports**: Bug reports via **GitHub Issues** are welcome! Please note that **pull requests are not being accepted at this time**.
