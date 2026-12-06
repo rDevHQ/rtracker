@@ -59,6 +59,7 @@ final class TrackerViewModel: ObservableObject {
     @Published var autoAdvanceLibrary: Bool = true
     @Published var shuffleLibrary: Bool = false
     @Published var currentLibraryEntryID: String? = nil
+    @Published var playQueue: [ModuleFileMetadata] = []
     private var lastObservedSongLoopCount: Int = 0
 
     @Published var focusedPane: TrackerFocusPane = .pattern {
@@ -372,7 +373,33 @@ final class TrackerViewModel: ObservableObject {
         playSong()
     }
 
+    func enqueueTrack(_ entry: ModuleFileMetadata, playNext: Bool = false) {
+        if playNext {
+            playQueue.insert(entry, at: 0)
+            statusMessage = "Queued next: \(entry.title)"
+        } else {
+            playQueue.append(entry)
+            statusMessage = "Added to queue: \(entry.title) (\(playQueue.count) up next)"
+        }
+    }
+
+    func removeFromQueue(at index: Int) {
+        guard index >= 0 && index < playQueue.count else { return }
+        playQueue.remove(at: index)
+    }
+
+    func clearQueue() {
+        playQueue.removeAll()
+    }
+
     func playNextLibraryTrack() {
+        // Play from Up Next queue first if non-empty
+        if !playQueue.isEmpty {
+            let next = playQueue.removeFirst()
+            playLibraryEntry(next)
+            return
+        }
+
         let list = SongLibraryManager.shared.filteredTracks
         guard !list.isEmpty else { return }
         if shuffleLibrary && list.count > 1 {
@@ -468,6 +495,19 @@ final class TrackerViewModel: ObservableObject {
         if isPlaying {
             stop()
         } else {
+            // In Library Mode, if the currently loaded song isn't in the active filtered list
+            // (e.g. you just clicked Favorites or a Playlist), start playing straight from that list!
+            if workspaceMode == .library {
+                let list = SongLibraryManager.shared.filteredTracks
+                if !list.isEmpty {
+                    let isCurrentInList = currentLibraryEntryID.map { id in list.contains { $0.id == id } } ?? false
+                    if !isCurrentInList {
+                        let pick = shuffleLibrary ? (list.randomElement() ?? list[0]) : list[0]
+                        playLibraryEntry(pick)
+                        return
+                    }
+                }
+            }
             playSong()
         }
     }

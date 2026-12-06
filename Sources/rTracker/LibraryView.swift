@@ -29,6 +29,8 @@ struct LibraryView: View {
 
 private struct LibrarySidebar: View {
     @ObservedObject var library: SongLibraryManager
+    @State private var showNewPlaylistPopover = false
+    @State private var newPlaylistName = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,10 +61,11 @@ private struct LibrarySidebar: View {
                             .padding(.bottom, 3)
 
                         ForEach(LibraryFormatFilter.allCases) { filter in
-                            let isSelected = library.formatFilter == filter && library.selectedSubfolder == nil
+                            let isSelected = library.formatFilter == filter && library.selectedSubfolder == nil && library.selectedPlaylistID == nil
                             Button {
                                 library.formatFilter = filter
                                 library.selectedSubfolder = nil
+                                library.selectedPlaylistID = nil
                             } label: {
                                 HStack(spacing: 7) {
                                     Image(systemName: icon(for: filter))
@@ -87,6 +90,112 @@ private struct LibrarySidebar: View {
                         }
                     }
 
+                    // Custom Playlists (Spotify-style)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text("PLAYLISTS")
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                .foregroundStyle(StudioTheme.textMuted)
+                            Spacer()
+                            Button {
+                                newPlaylistName = ""
+                                showNewPlaylistPopover = true
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 9.5, weight: .bold))
+                                    .foregroundStyle(StudioTheme.cyan)
+                                    .frame(width: 18, height: 16)
+                                    .background(StudioTheme.cyan.opacity(0.14))
+                                    .cornerRadius(3)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Create a new custom playlist")
+                            .popover(isPresented: $showNewPlaylistPopover, arrowEdge: .trailing) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("NEW PLAYLIST")
+                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(StudioTheme.cyan)
+                                    TextField("e.g. Amiga Classics", text: $newPlaylistName)
+                                        .textFieldStyle(.plain)
+                                        .font(.system(size: 12, design: .monospaced))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 5)
+                                        .background(StudioTheme.insetBg)
+                                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.border, lineWidth: 1))
+                                        .cornerRadius(5)
+                                        .onSubmit {
+                                            let created = library.createPlaylist(name: newPlaylistName)
+                                            library.selectedPlaylistID = created.id
+                                            library.selectedSubfolder = nil
+                                            showNewPlaylistPopover = false
+                                        }
+                                    HStack {
+                                        Spacer()
+                                        Button("Create") {
+                                            let created = library.createPlaylist(name: newPlaylistName)
+                                            library.selectedPlaylistID = created.id
+                                            library.selectedSubfolder = nil
+                                            showNewPlaylistPopover = false
+                                        }
+                                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(StudioTheme.cyan)
+                                        .cornerRadius(5)
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(10)
+                                .frame(width: 220)
+                                .background(StudioTheme.panelBg)
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 3)
+
+                        if library.playlists.isEmpty {
+                            Text("Right-click any track to add")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(StudioTheme.textMuted.opacity(0.75))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                        } else {
+                            ForEach(library.playlists) { playlist in
+                                let isSelected = library.selectedPlaylistID == playlist.id
+                                Button {
+                                    library.selectedPlaylistID = isSelected ? nil : playlist.id
+                                    library.selectedSubfolder = nil
+                                } label: {
+                                    HStack(spacing: 7) {
+                                        Image(systemName: "text.badge.plus")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(isSelected ? StudioTheme.emerald : StudioTheme.textMuted)
+                                        Text(playlist.name)
+                                            .font(.system(size: 11, weight: isSelected ? .bold : .regular, design: .monospaced))
+                                            .foregroundStyle(isSelected ? StudioTheme.textPrimary : StudioTheme.textSecondary)
+                                            .lineLimit(1)
+                                        Spacer()
+                                        Text("\(playlist.trackPaths.count)")
+                                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                            .foregroundStyle(StudioTheme.textMuted)
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(isSelected ? StudioTheme.emerald.opacity(0.15) : Color.clear)
+                                    .cornerRadius(4)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button("Delete Playlist", role: .destructive) {
+                                        library.deletePlaylist(id: playlist.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Indexed Subfolders (Composers / Packs)
                     if !library.uniqueSubfolders.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
@@ -100,6 +209,7 @@ private struct LibrarySidebar: View {
                                 let isSelected = library.selectedSubfolder == folder
                                 Button {
                                     library.selectedSubfolder = isSelected ? nil : folder
+                                    library.selectedPlaylistID = nil
                                 } label: {
                                     HStack(spacing: 7) {
                                         Image(systemName: "folder.fill")
@@ -351,11 +461,14 @@ private struct LibraryTrackListPane: View {
                         ForEach(items) { track in
                             LibraryTrackRow(
                                 track: track,
+                                library: library,
                                 isPlayingNow: vm.currentLibraryEntryID == track.id && vm.isPlaying,
                                 isLoaded: vm.currentLibraryEntryID == track.id,
                                 isFavorite: library.isFavorite(track),
                                 onToggleFavorite: { library.toggleFavorite(track) },
                                 onPlay: { vm.playLibraryEntry(track) },
+                                onPlayNext: { vm.enqueueTrack(track, playNext: true) },
+                                onAddToQueue: { vm.enqueueTrack(track, playNext: false) },
                                 onOpenInTracker: {
                                     vm.playLibraryEntry(track)
                                     vm.workspaceMode = .tracker
@@ -392,11 +505,14 @@ private struct LibraryTrackListPane: View {
 
 private struct LibraryTrackRow: View {
     let track: ModuleFileMetadata
+    @ObservedObject var library: SongLibraryManager
     let isPlayingNow: Bool
     let isLoaded: Bool
     let isFavorite: Bool
     let onToggleFavorite: () -> Void
     let onPlay: () -> Void
+    let onPlayNext: () -> Void
+    let onAddToQueue: () -> Void
     let onOpenInTracker: () -> Void
 
     var body: some View {
@@ -469,9 +585,40 @@ private struct LibraryTrackRow: View {
         }
         .contextMenu {
             Button("Play Now", action: onPlay)
+            Button("Play Next", action: onPlayNext)
+            Button("Add to Queue", action: onAddToQueue)
             Button("Open in Tracker Editor", action: onOpenInTracker)
             Divider()
             Button(isFavorite ? "Remove from Favorites" : "Add to Favorites", action: onToggleFavorite)
+
+            Menu("Add to Playlist") {
+                ForEach(library.playlists) { playlist in
+                    let alreadyIn = library.playlistContains(track, playlistID: playlist.id)
+                    Button {
+                        library.addTrack(track, toPlaylist: playlist.id)
+                    } label: {
+                        if alreadyIn {
+                            Label(playlist.name, systemImage: "checkmark")
+                        } else {
+                            Text(playlist.name)
+                        }
+                    }
+                }
+                if !library.playlists.isEmpty {
+                    Divider()
+                }
+                Button("New Playlist with Track...") {
+                    _ = library.createPlaylist(name: "Playlist \(library.playlists.count + 1)", initialTrack: track)
+                }
+            }
+
+            if let activePlaylistID = library.selectedPlaylistID {
+                Button("Remove from Playlist", role: .destructive) {
+                    library.removeTrack(track, fromPlaylist: activePlaylistID)
+                }
+            }
+
+            Divider()
             Button("Reveal in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([track.url])
             }
@@ -587,6 +734,65 @@ private struct LibraryNowPlayingPane: View {
             .background(StudioTheme.panelBg)
 
             Divider().overlay(StudioTheme.border)
+
+            // Up Next / Play Queue (shown whenever tracks are queued)
+            if !vm.playQueue.isEmpty {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("UP NEXT QUEUE (\(vm.playQueue.count))")
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .foregroundStyle(StudioTheme.cyan)
+                        Spacer()
+                        Button("CLEAR") {
+                            vm.clearQueue()
+                        }
+                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(StudioTheme.coral)
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(StudioTheme.insetBg)
+
+                    ScrollView {
+                        LazyVStack(spacing: 1) {
+                            ForEach(Array(vm.playQueue.enumerated()), id: \.offset) { idx, item in
+                                HStack(spacing: 6) {
+                                    Text("\(idx + 1).")
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(StudioTheme.textMuted)
+                                        .frame(width: 18, alignment: .leading)
+                                    Text(item.title)
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(StudioTheme.textPrimary)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Button {
+                                        vm.removeFromQueue(at: idx)
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 8.5, weight: .bold))
+                                            .foregroundStyle(StudioTheme.textMuted)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 3)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    let picked = vm.playQueue.remove(at: idx)
+                                    vm.playLibraryEntry(picked)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                    .frame(maxHeight: 110)
+                    .background(StudioTheme.insetBg)
+                }
+
+                Divider().overlay(StudioTheme.border)
+            }
 
             // Classic Amiga Sample Text / Composer Credits
             HStack {

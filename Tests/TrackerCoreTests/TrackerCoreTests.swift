@@ -122,4 +122,23 @@ final class TrackerCoreTests: XCTestCase {
         XCTAssertEqual(scanned[0].channelCount, 4)
         XCTAssertFalse(scanned[0].sampleCredits.isEmpty)
     }
+
+    func testPatternDelayEExAdvancesWithoutHanging() {
+        var mod = DemoModuleFactory.makeDemoModule()
+        var pat = Pattern(channelCount: 4, rowCount: 64)
+        pat[0, 0] = PatternCell(period: 428, sample: 1, effect: 0xE, effectParam: 0xE4) // EE4 = 4 extra rows
+        pat[1, 0] = PatternCell(period: 428, sample: 2, effect: 0, effectParam: 0)
+        mod.patterns = [pat]
+        mod.orders = [0]
+        mod.initialSpeed = 4
+        mod.initialBPM = 125
+
+        let engine = TrackerEngine(module: mod)
+        engine.play(fromOrder: 0, patternOnly: true, patternIndex: 0)
+
+        // Render ~1.5 seconds (plenty for 5 row-lengths at speed 4 / 125 BPM = ~0.4s)
+        _ = engine.renderOffline(frameCount: 66_150, sampleRate: 44_100)
+        let t = engine.snapshotTelemetry()
+        XCTAssertGreaterThan(t.row, 1, "Playback must advance past EE4 row without getting stuck")
+    }
 }

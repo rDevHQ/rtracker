@@ -121,6 +121,7 @@ public final class TrackerEngine {
     private var currentTick: Int = 0
     private var samplesUntilNextTick: Double = 0.0
     private var patternDelayRemaining: Int = 0
+    private var isPatternDelayActive: Bool = false
 
     // Pattern flow overrides
     private var nextOrderOverride: Int?
@@ -236,6 +237,7 @@ public final class TrackerEngine {
         self.elapsedSeconds = 0
         self.songLoopCount = 0
         self.patternDelayRemaining = 0
+        self.isPatternDelayActive = false
         self.nextOrderOverride = nil
         self.nextRowOverride = nil
         self.mutedChannels = []
@@ -287,6 +289,7 @@ public final class TrackerEngine {
         self.elapsedSeconds = 0
         self.songLoopCount = 0
         self.patternDelayRemaining = 0
+        self.isPatternDelayActive = false
         self.nextOrderOverride = nil
         self.nextRowOverride = nil
         for i in channels.indices {
@@ -648,7 +651,7 @@ public final class TrackerEngine {
 
     private func processTick() {
         if currentTick == 0 {
-            if patternDelayRemaining == 0 {
+            if !isPatternDelayActive {
                 processRow()
             }
         } else {
@@ -660,7 +663,9 @@ public final class TrackerEngine {
             currentTick = 0
             if patternDelayRemaining > 0 {
                 patternDelayRemaining -= 1
+                isPatternDelayActive = true
             } else {
+                isPatternDelayActive = false
                 advanceRow()
             }
         }

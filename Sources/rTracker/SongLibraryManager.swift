@@ -22,8 +22,21 @@ enum LibrarySortOrder: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// Manages local song library folders, persistent favorites, fast background header indexing,
-/// and cached search/filtering across thousands of Amiga modules.
+/// User-created playlist storing ordered module file paths.
+struct SongPlaylist: Identifiable, Codable, Equatable, Hashable {
+    let id: UUID
+    var name: String
+    var trackPaths: [String]
+
+    init(id: UUID = UUID(), name: String, trackPaths: [String] = []) {
+        self.id = id
+        self.name = name
+        self.trackPaths = trackPaths
+    }
+}
+
+/// Manages local song library folders, persistent favorites, custom playlists,
+/// fast background header indexing, and cached search/filtering.
 @MainActor
 final class SongLibraryManager: ObservableObject {
     static let shared = SongLibraryManager()
@@ -31,6 +44,7 @@ final class SongLibraryManager: ObservableObject {
     @Published var libraryFolders: [String] = []
     @Published var tracks: [ModuleFileMetadata] = []
     @Published var favorites: Set<String> = []
+    @Published var playlists: [SongPlaylist] = []
     @Published var isScanning: Bool = false
     @Published var lastScanStatus: String = ""
 
@@ -38,22 +52,32 @@ final class SongLibraryManager: ObservableObject {
     @Published var searchQuery: String = ""
     @Published var formatFilter: LibraryFormatFilter = .all
     @Published var selectedSubfolder: String? = nil
+    @Published var selectedPlaylistID: UUID? = nil
     @Published var sortOrder: LibrarySortOrder = .title
 
     private let foldersDefaultsKey = "rTracker.libraryFolders"
     private let favoritesDefaultsKey = "rTracker.libraryFavorites"
 
-    private var cacheFileURL: URL {
+    private var appSupportDir: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let dir = appSupport.appendingPathComponent("rTracker", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library_index.json")
+        return dir
+    }
+
+    private var cacheFileURL: URL {
+        appSupportDir.appendingPathComponent("library_index.json")
+    }
+
+    private var playlistsFileURL: URL {
+        appSupportDir.appendingPathComponent("playlists.json")
     }
 
     init() {
         loadPreferences()
         loadCache()
+        loadPlaylists()
     }
 
     // MARK: - Computed Views
@@ -66,35 +90,49 @@ final class SongLibraryManager: ObservableObject {
     var filteredTracks: [ModuleFileMetadata] {
         let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-        let filtered = tracks.filter { item in
-            switch formatFilter {
-            case .all: break
-            case .favorites:
-                if !favorites.contains(item.path) { return false }
-            case .mod:
-                if item.format != "MOD" { return false }
-            case .med:
-                if item.format != "MED" { return false }
-            case .xm:
-                if item.format != "XM" { return false }
-            case .s3m:
-                if item.format != "S3M" { return false }
-            }
+        // If a custom playlist is selected, preserve its track membership (and order when no search)
+        let baseTracks: [ModuleFileMetadata]
+        if let playlistID = selectedPlaylistID,
+           let playlist = playlists.first(where: { $0.id == playlistID }) {
+            let byPath = Dictionary(uniqueKeysWithValues: tracks.map { ($0.path, $0) })
+            baseTracks = playlist.trackPaths.compactMap { byPath[$0] }
+        } else {
+            baseTracks = tracks.filter { item in
+                switch formatFilter {
+                case .all: break
+                case .favorites:
+                    if !favorites.contains(item.path) { return false }
+                case .mod:
+                    if item.format != "MOD" { return false }
+                case .med:
+                    if item.format != "MED" { return false }
+                case .xm:
+                    if item.format != "XM" { return false }
+                case .s3m:
+                    if item.format != "S3M" { return false }
+                }
 
-            if let sub = selectedSubfolder, item.folderName != sub {
-                return false
+                if let sub = selectedSubfolder, item.folderName != sub {
+                    return false
+                }
+                return true
             }
+        }
 
+        let filtered = baseTracks.filter { item in
             if !q.isEmpty {
                 let matchTitle = item.title.lowercased().contains(q)
                 let matchFile = item.fileName.lowercased().contains(q)
                 let matchFolder = item.folderName.lowercased().contains(q)
                 let matchCredits = item.sampleCredits.contains { $0.lowercased().contains(q) }
-                if !(matchTitle || matchFile || matchFolder || matchCredits) {
-                    return false
-                }
+                return matchTitle || matchFile || matchFolder || matchCredits
             }
             return true
+        }
+
+        // Keep manual playlist order when viewing a custom playlist
+        if selectedPlaylistID != nil {
+            return filtered
         }
 
         return filtered.sorted { a, b in
@@ -172,6 +210,47 @@ final class SongLibraryManager: ObservableObject {
         favorites.contains(track.path)
     }
 
+    // MARK: - Custom Playlists
+
+    @discardableResult
+    func createPlaylist(name: String, initialTrack: ModuleFileMetadata? = nil) -> SongPlaylist {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalName = trimmed.isEmpty ? "Playlist \(playlists.count + 1)" : trimmed
+        let playlist = SongPlaylist(
+            name: finalName,
+            trackPaths: initialTrack.map { [$0.path] } ?? []
+        )
+        playlists.append(playlist)
+        savePlaylists()
+        return playlist
+    }
+
+    func deletePlaylist(id: UUID) {
+        playlists.removeAll { $0.id == id }
+        if selectedPlaylistID == id {
+            selectedPlaylistID = nil
+        }
+        savePlaylists()
+    }
+
+    func addTrack(_ track: ModuleFileMetadata, toPlaylist id: UUID) {
+        guard let idx = playlists.firstIndex(where: { $0.id == id }) else { return }
+        if !playlists[idx].trackPaths.contains(track.path) {
+            playlists[idx].trackPaths.append(track.path)
+            savePlaylists()
+        }
+    }
+
+    func removeTrack(_ track: ModuleFileMetadata, fromPlaylist id: UUID) {
+        guard let idx = playlists.firstIndex(where: { $0.id == id }) else { return }
+        playlists[idx].trackPaths.removeAll { $0 == track.path }
+        savePlaylists()
+    }
+
+    func playlistContains(_ track: ModuleFileMetadata, playlistID: UUID) -> Bool {
+        playlists.first(where: { $0.id == playlistID })?.trackPaths.contains(track.path) ?? false
+    }
+
     // MARK: - Background Header Scanning
 
     func rescanAllFolders() {
@@ -238,6 +317,20 @@ final class SongLibraryManager: ObservableObject {
     private func saveCache() {
         if let data = try? JSONEncoder().encode(tracks) {
             try? data.write(to: cacheFileURL)
+        }
+    }
+
+    private func loadPlaylists() {
+        guard let data = try? Data(contentsOf: playlistsFileURL),
+              let decoded = try? JSONDecoder().decode([SongPlaylist].self, from: data) else {
+            return
+        }
+        playlists = decoded
+    }
+
+    private func savePlaylists() {
+        if let data = try? JSONEncoder().encode(playlists) {
+            try? data.write(to: playlistsFileURL)
         }
     }
 }
