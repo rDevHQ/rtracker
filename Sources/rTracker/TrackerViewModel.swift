@@ -21,6 +21,12 @@ enum TrackerFocusPane: Equatable {
     case samples
 }
 
+/// Top-level workspace mode: full 3-column Tracker editor vs. Song Library / Jukebox.
+enum WorkspaceMode: String, CaseIterable, Equatable {
+    case tracker = "TRACKER"
+    case library = "LIBRARY"
+}
+
 @MainActor
 final class TrackerViewModel: ObservableObject {
     @Published var module: TrackerModule
@@ -49,6 +55,12 @@ final class TrackerViewModel: ObservableObject {
     private var previewHighlightWorkItem: DispatchWorkItem?
 
     // Editing state
+    @Published var workspaceMode: WorkspaceMode = .tracker
+    @Published var autoAdvanceLibrary: Bool = true
+    @Published var shuffleLibrary: Bool = false
+    @Published var currentLibraryEntryID: String? = nil
+    private var lastObservedSongLoopCount: Int = 0
+
     @Published var focusedPane: TrackerFocusPane = .pattern {
         didSet {
             resignTextFieldFocus()
@@ -340,6 +352,52 @@ final class TrackerViewModel: ObservableObject {
             if self.editingPatternIndex != t.patternIndex {
                 self.editingPatternIndex = t.patternIndex
             }
+        }
+
+        // Jukebox Auto-Advance when a library track finishes its full song loop
+        if t.isPlaying && autoAdvanceLibrary && currentLibraryEntryID != nil && t.songLoopCount > lastObservedSongLoopCount {
+            lastObservedSongLoopCount = t.songLoopCount
+            playNextLibraryTrack()
+        } else {
+            lastObservedSongLoopCount = t.songLoopCount
+        }
+    }
+
+    // MARK: - Library / Jukebox Playback
+
+    func playLibraryEntry(_ entry: ModuleFileMetadata) {
+        openMod(from: entry.url)
+        currentLibraryEntryID = entry.id
+        lastObservedSongLoopCount = 0
+        playSong()
+    }
+
+    func playNextLibraryTrack() {
+        let list = SongLibraryManager.shared.filteredTracks
+        guard !list.isEmpty else { return }
+        if shuffleLibrary && list.count > 1 {
+            let candidates = list.filter { $0.id != currentLibraryEntryID }
+            if let pick = candidates.randomElement() {
+                playLibraryEntry(pick)
+                return
+            }
+        }
+        if let cur = currentLibraryEntryID, let idx = list.firstIndex(where: { $0.id == cur }) {
+            let nextIdx = (idx + 1) % list.count
+            playLibraryEntry(list[nextIdx])
+        } else {
+            playLibraryEntry(list[0])
+        }
+    }
+
+    func playPreviousLibraryTrack() {
+        let list = SongLibraryManager.shared.filteredTracks
+        guard !list.isEmpty else { return }
+        if let cur = currentLibraryEntryID, let idx = list.firstIndex(where: { $0.id == cur }) {
+            let prevIdx = (idx - 1 + list.count) % list.count
+            playLibraryEntry(list[prevIdx])
+        } else {
+            playLibraryEntry(list[0])
         }
     }
 
@@ -1547,6 +1605,16 @@ final class TrackerViewModel: ObservableObject {
         // Command shortcuts handled by menu or here
         if flags.contains(.command) {
             return false
+        }
+
+        // In Library Mode, keep keyboard clean: Space = Play/Stop, Left/Right = Prev/Next Track
+        if workspaceMode == .library {
+            switch keyCode {
+            case 49: togglePlaySong(); return true
+            case 123: playPreviousLibraryTrack(); return true
+            case 124: playNextLibraryTrack(); return true
+            default: return false
+            }
         }
 
         // Pane-specific keyboard navigation for Song Order & Samples columns

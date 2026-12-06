@@ -23,6 +23,30 @@ struct TransportBarView: View {
                         .foregroundStyle(StudioTheme.textPrimary)
                 }
 
+                // Workspace Mode Switch: TRACKER | LIBRARY
+                HStack(spacing: 2) {
+                    ForEach(WorkspaceMode.allCases, id: \.self) { mode in
+                        let isActive = vm.workspaceMode == mode
+                        Button {
+                            vm.workspaceMode = mode
+                        } label: {
+                            Text(mode.rawValue)
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(isActive ? .black : StudioTheme.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(isActive ? StudioTheme.cyan : Color.clear)
+                                .cornerRadius(4.5)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(2)
+                .background(StudioTheme.insetBg)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(StudioTheme.border, lineWidth: 1))
+                .cornerRadius(6)
+                .help("Switch between Tracker Editor (Cmd+1) and Song Library (Cmd+2)")
+
                 TextField("Song Title", text: Binding(
                     get: { vm.module.title },
                     set: {

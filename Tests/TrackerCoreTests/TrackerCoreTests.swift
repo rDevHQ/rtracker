@@ -103,4 +103,23 @@ final class TrackerCoreTests: XCTestCase {
         XCTAssertEqual(String(bytes: exported[0..<4], encoding: .ascii), "RIFF")
         XCTAssertEqual(exported.count, 44 + smp.data.count * 2)
     }
+
+    func testModuleHeaderScannerIndexesModFile() throws {
+        let mod = DemoModuleFactory.makeDemoModule()
+        let data = ModCodec.encode(mod)
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("rtracker_lib_test_\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fileURL = tmpDir.appendingPathComponent("mod.paula_dreams")
+        try data.write(to: fileURL)
+
+        let scanned = ModuleHeaderScanner.scanDirectory(tmpDir)
+        XCTAssertEqual(scanned.count, 1)
+        XCTAssertEqual(scanned[0].title, "Paula Dreams")
+        XCTAssertEqual(scanned[0].format, "MOD")
+        XCTAssertEqual(scanned[0].formatTag, "M.K.")
+        XCTAssertEqual(scanned[0].channelCount, 4)
+        XCTAssertFalse(scanned[0].sampleCredits.isEmpty)
+    }
 }

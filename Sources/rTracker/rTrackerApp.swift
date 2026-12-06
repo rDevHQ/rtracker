@@ -79,6 +79,11 @@ struct rTrackerApp: App {
                 Divider()
                 Button(activeVM?.isEditMode == true ? "Exit Edit Mode" : "Enter Edit Mode") { activeVM?.toggleEditMode() }
                 Divider()
+                Button("Tracker Mode") { activeVM?.workspaceMode = .tracker }
+                    .keyboardShortcut("1", modifiers: .command)
+                Button("Song Library Mode") { activeVM?.workspaceMode = .library }
+                    .keyboardShortcut("2", modifiers: .command)
+                Divider()
                 Button("Toggle Amiga LED Filter") { activeVM?.ledFilterEnabled.toggle() }
                     .keyboardShortcut("l", modifiers: .command)
                 Button("Unmute All Channels") { activeVM?.unmuteAll() }
@@ -156,51 +161,55 @@ struct ContentView: View {
         VStack(spacing: 0) {
             TransportBarView(vm: vm)
 
-            // Full-height 3-Column Widescreen Studio Workspace with Draggable Resizers:
-            // [Song Order] | [Pattern Editor + Docked Per-Channel Paula Scopes] | [Sample Inspector + 31-Sample Bank]
-            GeometryReader { geo in
-                let totalW = max(840, geo.size.width - 20) // minus outer padding
-                let clampedOrderW = min(maxOrderWidth, max(minOrderWidth, CGFloat(orderColumnWidth)))
-                let clampedSampleW = min(
-                    maxSampleWidth,
-                    max(minSampleWidth, min(CGFloat(sampleColumnWidth), totalW - clampedOrderW - minCenterWidth - 20))
-                )
-
-                HStack(spacing: 0) {
-                    OrderSequencerSidebar(vm: vm)
-                        .frame(width: clampedOrderW)
-
-                    ColumnResizeHandle(
-                        onDrag: { delta in
-                            let maxAllowed = min(maxOrderWidth, totalW - clampedSampleW - minCenterWidth - 20)
-                            let next = min(maxAllowed, max(minOrderWidth, clampedOrderW + delta))
-                            orderColumnWidth = Double(next)
-                        },
-                        onReset: {
-                            orderColumnWidth = 220
-                        }
+            if vm.workspaceMode == .library {
+                LibraryView(vm: vm, library: SongLibraryManager.shared)
+            } else {
+                // Full-height 3-Column Widescreen Studio Workspace with Draggable Resizers:
+                // [Song Order] | [Pattern Editor + Docked Per-Channel Paula Scopes] | [Sample Inspector + 31-Sample Bank]
+                GeometryReader { geo in
+                    let totalW = max(840, geo.size.width - 20) // minus outer padding
+                    let clampedOrderW = min(maxOrderWidth, max(minOrderWidth, CGFloat(orderColumnWidth)))
+                    let clampedSampleW = min(
+                        maxSampleWidth,
+                        max(minSampleWidth, min(CGFloat(sampleColumnWidth), totalW - clampedOrderW - minCenterWidth - 20))
                     )
 
-                    PatternEditorView(vm: vm)
-                        .frame(minWidth: minCenterWidth, maxWidth: .infinity)
+                    HStack(spacing: 0) {
+                        OrderSequencerSidebar(vm: vm)
+                            .frame(width: clampedOrderW)
 
-                    ColumnResizeHandle(
-                        onDrag: { delta in
-                            let maxAllowed = min(maxSampleWidth, totalW - clampedOrderW - minCenterWidth - 20)
-                            let next = min(maxAllowed, max(minSampleWidth, clampedSampleW - delta))
-                            sampleColumnWidth = Double(next)
-                        },
-                        onReset: {
-                            sampleColumnWidth = 380
-                        }
-                    )
+                        ColumnResizeHandle(
+                            onDrag: { delta in
+                                let maxAllowed = min(maxOrderWidth, totalW - clampedSampleW - minCenterWidth - 20)
+                                let next = min(maxAllowed, max(minOrderWidth, clampedOrderW + delta))
+                                orderColumnWidth = Double(next)
+                            },
+                            onReset: {
+                                orderColumnWidth = 220
+                            }
+                        )
 
-                    SampleBankSidebar(vm: vm)
-                        .frame(width: clampedSampleW)
+                        PatternEditorView(vm: vm)
+                            .frame(minWidth: minCenterWidth, maxWidth: .infinity)
+
+                        ColumnResizeHandle(
+                            onDrag: { delta in
+                                let maxAllowed = min(maxSampleWidth, totalW - clampedOrderW - minCenterWidth - 20)
+                                let next = min(maxAllowed, max(minSampleWidth, clampedSampleW - delta))
+                                sampleColumnWidth = Double(next)
+                            },
+                            onReset: {
+                                sampleColumnWidth = 380
+                            }
+                        )
+
+                        SampleBankSidebar(vm: vm)
+                            .frame(width: clampedSampleW)
+                    }
+                    .padding(10)
                 }
-                .padding(10)
+                .background(StudioTheme.windowBg)
             }
-            .background(StudioTheme.windowBg)
 
             StatusBarView(vm: vm)
         }

@@ -44,6 +44,7 @@ public struct PlaybackTelemetry {
     public var speed: Int
     public var bpm: Int
     public var elapsedSeconds: Double
+    public var songLoopCount: Int
     public var ledFilterEnabled: Bool
     /// Peak output level per channel (0.0...1.0).
     public var channelPeaks: [Float]
@@ -135,6 +136,7 @@ public final class TrackerEngine {
     private var linearInterpolation: Bool = true
     private var hardwareProfile: AmigaHardwareProfile = .studio
     private var elapsedSeconds: Double = 0.0
+    private var songLoopCount: Int = 0
 
     // Fixed hardware output stage 1-pole filter state (A500 ~4.5kHz / A1200 ~11kHz)
     private var hwLpL: Float = 0
@@ -232,6 +234,7 @@ public final class TrackerEngine {
         self.currentTick = 0
         self.samplesUntilNextTick = 0
         self.elapsedSeconds = 0
+        self.songLoopCount = 0
         self.patternDelayRemaining = 0
         self.nextOrderOverride = nil
         self.nextRowOverride = nil
@@ -282,6 +285,7 @@ public final class TrackerEngine {
         self.bpm = module.initialBPM
         self.samplesUntilNextTick = 0
         self.elapsedSeconds = 0
+        self.songLoopCount = 0
         self.patternDelayRemaining = 0
         self.nextOrderOverride = nil
         self.nextRowOverride = nil
@@ -452,6 +456,7 @@ public final class TrackerEngine {
             speed: speed,
             bpm: bpm,
             elapsedSeconds: elapsedSeconds,
+            songLoopCount: songLoopCount,
             ledFilterEnabled: ledFilterEnabled,
             channelPeaks: peaks,
             channelScopes: scopes,
@@ -926,7 +931,11 @@ public final class TrackerEngine {
             } else {
                 if targetOrder >= module.orders.count {
                     orderIndex = min(module.restartPosition, max(0, module.orders.count - 1))
+                    songLoopCount += 1
                 } else {
+                    if targetOrder <= orderIndex {
+                        songLoopCount += 1
+                    }
                     orderIndex = max(0, targetOrder)
                 }
                 patternIndex = module.orders[orderIndex]
@@ -942,6 +951,7 @@ public final class TrackerEngine {
                 orderIndex += 1
                 if orderIndex >= module.orders.count {
                     orderIndex = min(module.restartPosition, max(0, module.orders.count - 1))
+                    songLoopCount += 1
                 }
                 patternIndex = module.orders[orderIndex]
             }

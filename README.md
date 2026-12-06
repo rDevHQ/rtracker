@@ -9,6 +9,10 @@
   Classic <strong>NoiseTracker / ProTracker / Soundtracker</strong> muscle memory — reimagined in a sleek widescreen dark studio UI.
 </p>
 
+<p align="center">
+  <a href="https://www.buymeacoffee.com/ragonline"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a beer&emoji=🍺&slug=ragonline&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a beer" /></a>
+</p>
+
 ---
 
 ## Inspiration & Heritage
@@ -37,7 +41,10 @@ In the late 1980s and early 1990s, the Commodore Amiga's **Paula** sound chip an
 
 ---
 
-### Widescreen 3-Column Dark Studio UI & Independent Tabs
+### Widescreen 3-Column Dark Studio UI, Song Library Mode & Independent Tabs
+- **Top-Bar Mode Switch (`TRACKER` | `LIBRARY` · `Cmd+1` / `Cmd+2`)**: Switch cleanly between the full 3-column Tracker Editor and a dedicated **DeliTracker / HippoPlayer-inspired Song Library & Jukebox**:
+  - Point to one or more local folders of `.mod`, `.med`, `.xm`, or `.s3m` files (including classic Amiga `mod.*` prefix filenames) — fast header-only background indexing scans thousands of modules in milliseconds and caches the index locally.
+  - Instant search across song titles, filenames, subfolders/artists, and classic **Amiga sample credits**, with format filters, **★ Favorites**, **Shuffle**, **Auto-Next**, live Paula oscilloscopes, and 1-click **Edit in Tracker**.
 - **Independent macOS Window Tabs (`Cmd+T`)**: Open and edit different tracks in separate native macOS tabs — each with its own audio engine, undo history, unsaved-changes protection, keyboard focus, and live song title in the tab bar.
 - **Resizable Full-Height Columns**: Drag the dividers between **Song Order**, **Pattern Editor**, and **Samples** (widths persist across launches; double-click a divider to reset).
 - **Left Column — Song Order Sequencer**: Full-height pattern arrangement list with add, duplicate, remove, reorder (`↑`/`↓`), per-channel **activity minimap** bars, and right-click section labels (`Intro`, `Verse`, `Chorus`, `Break`, `Drop`, `Outro`).
