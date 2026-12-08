@@ -35,4 +35,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: build/rTracker.dmg
+          body: |
+            [Download the corresponding source code for this DMG](${{ github.server_url }}/${{ github.repository }}/archive/${{ github.sha }}.tar.gz).
           generate_release_notes: true

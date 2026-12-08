@@ -16,6 +16,7 @@ rm -rf "$APP_BUNDLE" "$ICONSET_DIR"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources" "$ICONSET_DIR"
 
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+cp "$ROOT_DIR/LICENSE" "$APP_BUNDLE/Contents/Resources/LICENSE.txt"
 
 # Generate Retina macOS AppIcon.icns programmatically with CoreGraphics
 echo "Generating Retina AppIcon.icns..."
@@ -164,6 +165,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'EOF'
     <string>rTracker</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © Robert Gustavsson</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>

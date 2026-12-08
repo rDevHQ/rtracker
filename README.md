@@ -245,6 +245,6 @@ You can also open `Package.swift` directly in Xcode.
 
 ## License, Support & Feedback
 
-- **License**: Free for personal and non-commercial use under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (not for resale or commercial use).
+- **License**: Copyright © Robert Gustavsson. rTracker and TrackerCore are licensed under the **[GNU General Public License, version 3 only](LICENSE)** (`GPL-3.0-only`). GitHub releases under this license link to the source used to build the DMG.
 - **Support**: rTracker is free forever. If it brings back good Amiga memories or helps you make music, you can **[Buy Me a Beer](https://www.buymeacoffee.com/ragonline)**!
 - **Bug Reports**: Bug reports via **GitHub Issues** are welcome! Please note that **pull requests are not being accepted at this time**.
