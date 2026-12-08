@@ -30,7 +30,7 @@ final class TrackerCoreTests: XCTestCase {
         XCTAssertEqual(decoded.patterns[1][0, 3], original.patterns[1][0, 3])
         XCTAssertEqual(decoded.samples[0].name, original.samples[0].name)
         XCTAssertEqual(decoded.samples[0].data.count, original.samples[0].data.count)
-        XCTAssertEqual(decoded.samples[3].isLooped, true)
+        XCTAssertEqual(decoded.samples[4].isLooped, true)
     }
 
     func testModCodecRoundTrip8Channel() throws {
@@ -116,7 +116,7 @@ final class TrackerCoreTests: XCTestCase {
 
         let scanned = ModuleHeaderScanner.scanDirectory(tmpDir)
         XCTAssertEqual(scanned.count, 1)
-        XCTAssertEqual(scanned[0].title, "Paula Dreams")
+        XCTAssertEqual(scanned[0].title, "Midnight Paula")
         XCTAssertEqual(scanned[0].format, "MOD")
         XCTAssertEqual(scanned[0].formatTag, "M.K.")
         XCTAssertEqual(scanned[0].channelCount, 4)

@@ -1477,7 +1477,7 @@ final class TrackerViewModel: ObservableObject {
         mutedChannels.removeAll()
         soloChannels.removeAll()
         engine.loadModule(module)
-        statusMessage = "Loaded built-in demo: Paula Dreams"
+        statusMessage = "Loaded built-in demo: Midnight Paula"
     }
 
     func openModPanel() {

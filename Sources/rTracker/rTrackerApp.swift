@@ -34,7 +34,7 @@ struct rTrackerApp: App {
                 Divider()
                 Button("Open Module (.mod / .med / .xm / .s3m)...") { activeVM?.openModPanel() }
                     .keyboardShortcut("o", modifiers: .command)
-                Button("Load Built-in Demo (Paula Dreams)") { activeVM?.loadDemoModule() }
+                Button("Load Built-in Demo (Midnight Paula)") { activeVM?.loadDemoModule() }
                 Divider()
                 Button("Save .mod") { activeVM?.saveMod() }
                     .keyboardShortcut("s", modifiers: .command)

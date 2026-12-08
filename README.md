@@ -37,7 +37,7 @@ In the late 1980s and early 1990s, the Commodore Amiga's **Paula** sound chip an
   - Classic Amiga **LRRL** stereo panning with adjustable stereo separation (`0–100%`) and a transparent **soft-knee master limiter** so dense 8–16 channel mixes stay punchy without harsh clipping
   - **Amiga Hardware Sound Profiles**: 1-click switching between **A500** (warm fixed 4.5 kHz RC output stage + crisp Paula resampling + 92% stereo), **A1200** (brighter 11 kHz stage + crisp + 80% stereo), and **Studio** (clean hi-fi linear interpolation + 70% stereo)
   - Authentic **Amiga A500 LED Low-Pass Filter** (`~3.3 kHz`, toggleable via top bar, `Cmd+L`, or `E00`/`E01` pattern commands)
-  - Built-in 4-channel demo module (**Paula Dreams**) ready to play immediately on first launch
+  - Built-in 4-channel demo module (**Midnight Paula**) ready to play immediately on first launch
 
 ---
 
@@ -220,7 +220,7 @@ You can also open `Package.swift` directly in Xcode.
 │   │   ├── SampleLoader.swift       # .wav / .aiff / Amiga IFF 8SVX loader & synth generator
 │   │   ├── SampleDSP.swift          # Normalize, Fade, Reverse, Trim, Zero-Crossing Snap, ST Library
 │   │   ├── AudioExporter.swift      # Offline stereo WAV & per-channel stem exporter
-│   │   └── DemoModuleFactory.swift  # Built-in 4-channel demo song ("Paula Dreams")
+│   │   └── DemoModuleFactory.swift  # Built-in 4-channel demo song ("Midnight Paula")
 │   └── rTracker/                    # Native macOS SwiftUI dark studio app
 │       ├── rTrackerApp.swift        # Multi-tab WindowGroup, menus, resizable 3-column layout
 │       ├── TrackerViewModel.swift   # Per-tab state, undo/redo, editing, MIDI & sampler coordination
