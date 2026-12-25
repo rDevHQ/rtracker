@@ -27,6 +27,7 @@ struct rTrackerApp: App {
             TrackerWindowView()
                 .preferredColorScheme(.dark)
         }
+        .handlesExternalEvents(matching: [])
         .windowStyle(.titleBar)
         .defaultSize(width: 1440, height: 860)
         .commands {
@@ -157,10 +158,6 @@ struct rTrackerApp: App {
     }
 }
 
-extension Notification.Name {
-    static let rTrackerOpenModuleURL = Notification.Name("rTrackerOpenModuleURL")
-}
-
 /// Each macOS window or tab owns its own independent TrackerViewModel & audio engine.
 struct TrackerWindowView: View {
     @StateObject private var vm = TrackerViewModel()
@@ -169,16 +166,7 @@ struct TrackerWindowView: View {
         ContentView(vm: vm)
             .navigationTitle(vm.windowTitle)
             .focusedSceneValue(\.trackerViewModel, vm)
-            .onOpenURL { url in
-                vm.openMod(from: url)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .rTrackerOpenModuleURL)) { note in
-                guard let url = note.object as? URL else { return }
-                // Open in the key window (or first window if just launched from Finder)
-                if NSApp.keyWindow?.title == vm.windowTitle || NSApp.windows.count <= 1 {
-                    vm.openMod(from: url)
-                }
-            }
+            .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
     }
 }
 
@@ -191,9 +179,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let first = urls.first else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            NotificationCenter.default.post(name: .rTrackerOpenModuleURL, object: first)
+        ActiveTrackerRegistry.shared.openExternalModule(first)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag && ActiveTrackerRegistry.shared.hasTrackerWindows {
+            ActiveTrackerRegistry.shared.showMainWindows()
+            return false
         }
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
