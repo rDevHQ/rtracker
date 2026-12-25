@@ -18,6 +18,7 @@ extension FocusedValues {
 struct rTrackerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @FocusedValue(\.trackerViewModel) private var activeVM
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
         WindowGroup("rTracker") {
@@ -28,6 +29,12 @@ struct rTrackerApp: App {
         .windowStyle(.titleBar)
         .defaultSize(width: 1440, height: 860)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About rTracker") {
+                    openWindow(id: "about")
+                }
+            }
+
             CommandGroup(after: .newItem) {
                 Button("Reset to New 4-Channel Module") { activeVM?.newModule(channels: 4) }
                 Button("Reset to New 8-Channel Module") { activeVM?.newModule(channels: 8) }
@@ -89,7 +96,17 @@ struct rTrackerApp: App {
                 Button("Unmute All Channels") { activeVM?.unmuteAll() }
             }
 
-            CommandGroup(after: .help) {
+            CommandGroup(replacing: .help) {
+                Button("rTracker Help") {
+                    openWindow(id: "help")
+                }
+                .keyboardShortcut("?", modifiers: .command)
+                Divider()
+                Button("GitHub Repository...") {
+                    if let url = URL(string: "https://github.com/rDevHQ/rtracker") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
                 Button("Buy Me a Beer (Support rTracker)...") {
                     if let url = URL(string: "https://www.buymeacoffee.com/ragonline") {
                         NSWorkspace.shared.open(url)
@@ -97,6 +114,18 @@ struct rTrackerApp: App {
                 }
             }
         }
+
+        Window("About rTracker", id: "about") {
+            AboutView()
+        }
+        .windowStyle(.titleBar)
+        .windowResizability(.contentSize)
+
+        Window("rTracker Help", id: "help") {
+            HelpView()
+        }
+        .windowStyle(.titleBar)
+        .defaultSize(width: 780, height: 600)
     }
 }
 
