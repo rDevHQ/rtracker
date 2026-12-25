@@ -23,7 +23,6 @@ struct rTrackerApp: App {
     var body: some Scene {
         WindowGroup("rTracker") {
             TrackerWindowView()
-                .frame(minWidth: 1120, minHeight: 700)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.titleBar)
@@ -86,10 +85,24 @@ struct rTrackerApp: App {
                 Divider()
                 Button(activeVM?.isEditMode == true ? "Exit Edit Mode" : "Enter Edit Mode") { activeVM?.toggleEditMode() }
                 Divider()
-                Button("Tracker Mode") { activeVM?.workspaceMode = .tracker }
+                Button("Tracker Mode") {
+                    activeVM?.workspaceMode = .tracker
+                    if activeVM?.isToolbarMode == true { activeVM?.toggleToolbarMode() }
+                }
                     .keyboardShortcut("1", modifiers: .command)
-                Button("Song Library Mode") { activeVM?.workspaceMode = .library }
+                Button("Song Library Mode") {
+                    activeVM?.workspaceMode = .library
+                    if activeVM?.isToolbarMode == true { activeVM?.toggleToolbarMode() }
+                }
                     .keyboardShortcut("2", modifiers: .command)
+                Button(activeVM?.isToolbarMode == true ? "Exit Toolbar Mode" : "Toolbar Mode") {
+                    activeVM?.toggleToolbarMode()
+                }
+                    .keyboardShortcut("3", modifiers: .command)
+                Button(activeVM?.isToolbarPinned == true ? "Unpin Toolbar from Top" : "Pin Toolbar Always on Top") {
+                    activeVM?.toggleToolbarPinned()
+                }
+                    .disabled(activeVM?.isToolbarMode != true)
                 Divider()
                 Button("Toggle Amiga LED Filter") { activeVM?.ledFilterEnabled.toggle() }
                     .keyboardShortcut("l", modifiers: .command)
@@ -187,60 +200,72 @@ struct ContentView: View {
     private let minCenterWidth: CGFloat = 420
 
     var body: some View {
-        VStack(spacing: 0) {
-            TransportBarView(vm: vm)
-
-            if vm.workspaceMode == .library {
-                LibraryView(vm: vm, library: SongLibraryManager.shared)
-            } else {
-                // Full-height 3-Column Widescreen Studio Workspace with Draggable Resizers:
-                // [Song Order] | [Pattern Editor + Docked Per-Channel Paula Scopes] | [Sample Inspector + 31-Sample Bank]
-                GeometryReader { geo in
-                    let totalW = max(840, geo.size.width - 20) // minus outer padding
-                    let clampedOrderW = min(maxOrderWidth, max(minOrderWidth, CGFloat(orderColumnWidth)))
-                    let clampedSampleW = min(
-                        maxSampleWidth,
-                        max(minSampleWidth, min(CGFloat(sampleColumnWidth), totalW - clampedOrderW - minCenterWidth - 20))
+        Group {
+            if vm.isToolbarMode {
+                ToolbarPlayerView(vm: vm)
+                    .frame(
+                        minWidth: ToolbarPlayerView.minContentWidth,
+                        minHeight: ToolbarPlayerView.contentHeight,
+                        maxHeight: ToolbarPlayerView.contentHeight
                     )
+            } else {
+                VStack(spacing: 0) {
+                    TransportBarView(vm: vm)
 
-                    HStack(spacing: 0) {
-                        OrderSequencerSidebar(vm: vm)
-                            .frame(width: clampedOrderW)
+                    if vm.workspaceMode == .library {
+                        LibraryView(vm: vm, library: SongLibraryManager.shared)
+                    } else {
+                        // Full-height 3-Column Widescreen Studio Workspace with Draggable Resizers:
+                        // [Song Order] | [Pattern Editor + Docked Per-Channel Paula Scopes] | [Sample Inspector + 31-Sample Bank]
+                        GeometryReader { geo in
+                            let totalW = max(840, geo.size.width - 20) // minus outer padding
+                            let clampedOrderW = min(maxOrderWidth, max(minOrderWidth, CGFloat(orderColumnWidth)))
+                            let clampedSampleW = min(
+                                maxSampleWidth,
+                                max(minSampleWidth, min(CGFloat(sampleColumnWidth), totalW - clampedOrderW - minCenterWidth - 20))
+                            )
 
-                        ColumnResizeHandle(
-                            onDrag: { delta in
-                                let maxAllowed = min(maxOrderWidth, totalW - clampedSampleW - minCenterWidth - 20)
-                                let next = min(maxAllowed, max(minOrderWidth, clampedOrderW + delta))
-                                orderColumnWidth = Double(next)
-                            },
-                            onReset: {
-                                orderColumnWidth = 220
+                            HStack(spacing: 0) {
+                                OrderSequencerSidebar(vm: vm)
+                                    .frame(width: clampedOrderW)
+
+                                ColumnResizeHandle(
+                                    onDrag: { delta in
+                                        let maxAllowed = min(maxOrderWidth, totalW - clampedSampleW - minCenterWidth - 20)
+                                        let next = min(maxAllowed, max(minOrderWidth, clampedOrderW + delta))
+                                        orderColumnWidth = Double(next)
+                                    },
+                                    onReset: {
+                                        orderColumnWidth = 220
+                                    }
+                                )
+
+                                PatternEditorView(vm: vm)
+                                    .frame(minWidth: minCenterWidth, maxWidth: .infinity)
+
+                                ColumnResizeHandle(
+                                    onDrag: { delta in
+                                        let maxAllowed = min(maxSampleWidth, totalW - clampedOrderW - minCenterWidth - 20)
+                                        let next = min(maxAllowed, max(minSampleWidth, clampedSampleW - delta))
+                                        sampleColumnWidth = Double(next)
+                                    },
+                                    onReset: {
+                                        sampleColumnWidth = 380
+                                    }
+                                )
+
+                                SampleBankSidebar(vm: vm)
+                                    .frame(width: clampedSampleW)
                             }
-                        )
-
-                        PatternEditorView(vm: vm)
-                            .frame(minWidth: minCenterWidth, maxWidth: .infinity)
-
-                        ColumnResizeHandle(
-                            onDrag: { delta in
-                                let maxAllowed = min(maxSampleWidth, totalW - clampedOrderW - minCenterWidth - 20)
-                                let next = min(maxAllowed, max(minSampleWidth, clampedSampleW - delta))
-                                sampleColumnWidth = Double(next)
-                            },
-                            onReset: {
-                                sampleColumnWidth = 380
-                            }
-                        )
-
-                        SampleBankSidebar(vm: vm)
-                            .frame(width: clampedSampleW)
+                            .padding(10)
+                        }
+                        .background(StudioTheme.windowBg)
                     }
-                    .padding(10)
-                }
-                .background(StudioTheme.windowBg)
-            }
 
-            StatusBarView(vm: vm)
+                    StatusBarView(vm: vm)
+                }
+                .frame(minWidth: 1120, minHeight: 700)
+            }
         }
         .background(StudioTheme.windowBg)
         .background(
@@ -257,21 +282,28 @@ struct ContentView: View {
             )
             .frame(width: 0, height: 0)
         )
+        .background(
+            WindowModeControllerView(
+                isToolbarMode: vm.isToolbarMode,
+                isPinned: vm.isToolbarPinned
+            )
+            .frame(width: 0, height: 0)
+        )
         .overlay {
             if isDropTargeted {
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: vm.isToolbarMode ? 6 : 10)
                     .stroke(StudioTheme.cyan, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
                     .background(StudioTheme.cyan.opacity(0.08))
                     .overlay(
-                        Text("Drop Amiga .mod file to open in this tab")
-                            .font(.system(size: 16, weight: .bold, design: .monospaced))
+                        Text(vm.isToolbarMode ? "Drop module to play" : "Drop Amiga .mod file to open in this tab")
+                            .font(.system(size: vm.isToolbarMode ? 12.5 : 16, weight: .bold, design: .monospaced))
                             .foregroundStyle(StudioTheme.cyan)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, vm.isToolbarMode ? 12 : 18)
+                            .padding(.vertical, vm.isToolbarMode ? 6 : 10)
                             .background(StudioTheme.panelBg.opacity(0.95))
                             .cornerRadius(8)
                     )
-                    .padding(10)
+                    .padding(vm.isToolbarMode ? 4 : 10)
             }
         }
         .onAppear {

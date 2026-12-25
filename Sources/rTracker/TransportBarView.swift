@@ -325,6 +325,20 @@ struct TransportBarView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Save .mod File (Cmd+S)")
+
+                Button {
+                    vm.toggleToolbarMode()
+                } label: {
+                    Image(systemName: "rectangle.compress.vertical")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(StudioTheme.cyan)
+                        .frame(width: 28, height: 26)
+                        .background(StudioTheme.elevatedBg)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(StudioTheme.cyan.opacity(0.35), lineWidth: 1))
+                        .cornerRadius(6)
+                }
+                .buttonStyle(.plain)
+                .help("Minimize to Toolbar Mode (Cmd+3)")
             }
 
             Divider().frame(height: 24).overlay(StudioTheme.border)
