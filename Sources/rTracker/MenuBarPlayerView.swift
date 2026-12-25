@@ -437,45 +437,74 @@ private struct MenuBarPlayerContent: View {
 
             // Window & App Actions
             HStack(spacing: 6) {
-                Button {
-                    registry.toggleMainWindowVisibility()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: registry.isAnyMainWindowVisible ? "eye.slash" : "macwindow")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text(registry.isAnyMainWindowVisible ? "Hide Window" : "Show Window")
-                            .font(.system(size: 10, weight: .semibold))
+                if !registry.isAnyMainWindowVisible || vm.isToolbarMode {
+                    Button {
+                        registry.showMainWindows()
+                        if vm.isToolbarMode {
+                            vm.toggleToolbarMode()
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "macwindow")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("Full Window")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(StudioTheme.textPrimary)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(StudioTheme.elevatedBg)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.cyan.opacity(0.45), lineWidth: 1))
+                        .cornerRadius(5)
                     }
-                    .foregroundStyle(StudioTheme.textPrimary)
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
-                    .background(StudioTheme.elevatedBg)
-                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.border, lineWidth: 1))
-                    .cornerRadius(5)
+                    .buttonStyle(.plain)
+                    .help("Open Full Studio Window")
                 }
-                .buttonStyle(.plain)
 
-                Button {
-                    registry.showMainWindows()
-                    if !vm.isToolbarMode {
-                        vm.toggleToolbarMode()
+                if !registry.isAnyMainWindowVisible || !vm.isToolbarMode {
+                    Button {
+                        registry.showMainWindows()
+                        if !vm.isToolbarMode {
+                            vm.toggleToolbarMode()
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "rectangle.compress.vertical")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("Toolbar")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(StudioTheme.cyan)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(StudioTheme.elevatedBg)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.cyan.opacity(0.35), lineWidth: 1))
+                        .cornerRadius(5)
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "rectangle.compress.vertical")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text("Toolbar")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    .foregroundStyle(StudioTheme.cyan)
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
-                    .background(StudioTheme.elevatedBg)
-                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.cyan.opacity(0.35), lineWidth: 1))
-                    .cornerRadius(5)
+                    .buttonStyle(.plain)
+                    .help("Open Floating Toolbar Mode")
                 }
-                .buttonStyle(.plain)
-                .help("Open Floating Toolbar Mode")
+
+                if registry.isAnyMainWindowVisible {
+                    Button {
+                        registry.toggleMainWindowVisibility()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "eye.slash")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("Hide")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(StudioTheme.textSecondary)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(StudioTheme.elevatedBg)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(StudioTheme.border, lineWidth: 1))
+                        .cornerRadius(5)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Hide Window to Menu Bar")
+                }
 
                 Spacer()
 
