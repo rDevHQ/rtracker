@@ -5,7 +5,7 @@ import AppKit
 
 struct AboutView: View {
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.2"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
     }
 
     private var buildNumber: String {
@@ -275,8 +275,9 @@ struct HelpView: View {
             HelpShortcutTable(title: "Transport & Modes", rows: [
                 ("Space", "Play / Stop song"),
                 ("Shift + Space", "Loop current pattern"),
-                ("Esc", "Toggle Edit Mode (LIVE REC while playing)"),
+                ("Esc", "Toggle Edit Mode (LIVE REC while playing) / Exit Toolbar Mode"),
                 ("⌘1 / ⌘2", "Switch between Tracker Mode and Song Library"),
+                ("⌘3", "Toggle Toolbar Mode (compact mini-player)"),
                 ("⌘L", "Toggle Amiga A500 LED Low-Pass Filter")
             ])
 

@@ -56,6 +56,8 @@ final class TrackerViewModel: ObservableObject {
 
     // Editing state
     @Published var workspaceMode: WorkspaceMode = .tracker
+    @Published var isToolbarMode: Bool = false
+    @Published var isToolbarPinned: Bool = false
     @Published var autoAdvanceLibrary: Bool = true
     @Published var shuffleLibrary: Bool = false
     @Published var currentLibraryEntryID: String? = nil
@@ -204,6 +206,7 @@ final class TrackerViewModel: ObservableObject {
             }
         }
 
+        ActiveTrackerRegistry.shared.register(self)
         startTelemetryTimer()
     }
 
@@ -362,6 +365,8 @@ final class TrackerViewModel: ObservableObject {
         } else {
             lastObservedSongLoopCount = t.songLoopCount
         }
+
+        ActiveTrackerRegistry.shared.syncSummary(from: self)
     }
 
     // MARK: - Library / Jukebox Playback
@@ -425,6 +430,39 @@ final class TrackerViewModel: ObservableObject {
             playLibraryEntry(list[prevIdx])
         } else {
             playLibraryEntry(list[0])
+        }
+    }
+
+    // MARK: - Toolbar Mode
+
+    func toggleToolbarMode() {
+        resignTextFieldFocus()
+        isToolbarMode.toggle()
+        statusMessage = isToolbarMode ? "Toolbar Mode" : "Restored full studio workspace"
+    }
+
+    func toggleToolbarPinned() {
+        isToolbarPinned.toggle()
+        statusMessage = isToolbarPinned ? "Toolbar pinned on top" : "Toolbar unpinned"
+    }
+
+    /// Context-aware next: steps to next Library/Queue track when available, otherwise next song order.
+    func playNextTrackOrOrder() {
+        if !playQueue.isEmpty || (currentLibraryEntryID != nil && !SongLibraryManager.shared.filteredTracks.isEmpty) {
+            playNextLibraryTrack()
+        } else if module.orders.count > 1 {
+            let nextOrder = (selectedOrderIndex + 1) % module.orders.count
+            selectOrder(nextOrder)
+        }
+    }
+
+    /// Context-aware previous: steps to previous Library track when available, otherwise previous song order.
+    func playPreviousTrackOrOrder() {
+        if currentLibraryEntryID != nil && !SongLibraryManager.shared.filteredTracks.isEmpty {
+            playPreviousLibraryTrack()
+        } else if module.orders.count > 1 {
+            let prevOrder = (selectedOrderIndex - 1 + module.orders.count) % module.orders.count
+            selectOrder(prevOrder)
         }
     }
 
@@ -513,6 +551,7 @@ final class TrackerViewModel: ObservableObject {
     }
 
     func playSong() {
+        ActiveTrackerRegistry.shared.setActive(self)
         engine.syncModule(module)
         engine.play(fromOrder: selectedOrderIndex, patternOnly: false)
         midiOutput.startClock(bpm: module.initialBPM)
@@ -520,6 +559,7 @@ final class TrackerViewModel: ObservableObject {
     }
 
     func playPattern() {
+        ActiveTrackerRegistry.shared.setActive(self)
         engine.syncModule(module)
         engine.play(patternOnly: true, patternIndex: editingPatternIndex)
         midiOutput.startClock(bpm: liveBPM)
@@ -1645,6 +1685,17 @@ final class TrackerViewModel: ObservableObject {
         // Command shortcuts handled by menu or here
         if flags.contains(.command) {
             return false
+        }
+
+        // In Toolbar Mode, keep keyboard clean: Space = Play/Stop, Left/Right = Prev/Next, Esc = Expand
+        if isToolbarMode {
+            switch keyCode {
+            case 49: togglePlaySong(); return true
+            case 123: playPreviousTrackOrOrder(); return true
+            case 124: playNextTrackOrOrder(); return true
+            case 53: toggleToolbarMode(); return true
+            default: return false
+            }
         }
 
         // In Library Mode, keep keyboard clean: Space = Play/Stop, Left/Right = Prev/Next Track
