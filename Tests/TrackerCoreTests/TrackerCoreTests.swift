@@ -141,4 +141,40 @@ final class TrackerCoreTests: XCTestCase {
         let t = engine.snapshotTelemetry()
         XCTAssertGreaterThan(t.row, 1, "Playback must advance past EE4 row without getting stuck")
     }
+
+    func testModCodecDecodesEOFTruncatedModWithoutShiftingSamples() throws {
+        let original = DemoModuleFactory.makeDemoModule()
+        let fullData = ModCodec.encode(original)
+        // Simulate a classic Amiga disk rip truncated by 4 bytes at EOF
+        let truncated = fullData.dropLast(4)
+        let decoded = try ModCodec.decode(Data(truncated))
+
+        XCTAssertEqual(decoded.patterns.count, original.patterns.count)
+        XCTAssertEqual(decoded.orders, original.orders)
+        // First sample must remain byte-for-byte aligned (not shifted into the last pattern)
+        XCTAssertEqual(decoded.samples[0].data, original.samples[0].data)
+    }
+
+    func testProTrackerLEDFilterPolarityE00OnE01Off() {
+        var mod = DemoModuleFactory.makeDemoModule()
+        var pat = Pattern(channelCount: 4, rowCount: 64)
+        pat[0, 0] = PatternCell(period: 428, sample: 1, effect: 0xE, effectParam: 0x00) // E00 = Filter ON
+        pat[1, 0] = PatternCell(period: 428, sample: 1, effect: 0xE, effectParam: 0x01) // E01 = Filter OFF
+        mod.patterns = [pat]
+        mod.orders = [0]
+        mod.initialSpeed = 1
+        mod.initialBPM = 125
+
+        let engine = TrackerEngine(module: mod)
+        engine.setLEDFilter(false)
+        engine.play(fromOrder: 0, patternOnly: true, patternIndex: 0)
+
+        // Render 1 sample to process row 0 (E00 -> ON)
+        _ = engine.renderOffline(frameCount: 1, sampleRate: 44_100)
+        XCTAssertTrue(engine.snapshotTelemetry().ledFilterEnabled, "E00 must enable Amiga LED filter")
+
+        // Advance past tick 0 (882 samples at 125 BPM / 44.1kHz) to process row 1 (E01 -> OFF)
+        _ = engine.renderOffline(frameCount: 1000, sampleRate: 44_100)
+        XCTAssertFalse(engine.snapshotTelemetry().ledFilterEnabled, "E01 must disable Amiga LED filter")
+    }
 }

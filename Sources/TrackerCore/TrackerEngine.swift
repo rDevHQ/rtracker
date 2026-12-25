@@ -771,8 +771,8 @@ public final class TrackerEngine {
             }
         case 0xE: // Extended ProTracker effects
             switch x {
-            case 0x0: // E0x: Amiga LED filter
-                ledFilterEnabled = (y != 0)
+            case 0x0: // E0x: Amiga LED filter (ProTracker / CIA-A PRA active-low: E00 = ON, E01 = OFF)
+                ledFilterEnabled = (y == 0)
             case 0x1: // E1x: Fine slide up
                 channels[ch].basePeriod = max(113, channels[ch].basePeriod - y)
                 channels[ch].currentPeriod = channels[ch].basePeriod

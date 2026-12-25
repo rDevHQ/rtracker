@@ -186,10 +186,10 @@ struct EffectSpec: Identifiable, Hashable {
         ),
         EffectSpec(
             id: "E0x", code: "E0x", name: "Amiga LED Filter",
-            summary: "Toggle the hardware A500 low-pass filter (E00 Off / E01 On)",
-            category: .timing, effect: 0xE, defaultParam: 0x01,
+            summary: "Toggle the hardware A500 low-pass filter (E00 On / E01 Off)",
+            category: .timing, effect: 0xE, defaultParam: 0x00,
             paramMode: .ledFilter,
-            presets: [("Filter OFF (E00)", 0x00), ("Filter ON (E01)", 0x01)]
+            presets: [("Filter ON (E00)", 0x00), ("Filter OFF (E01)", 0x01)]
         ),
 
         // Song Flow & Tempo
@@ -546,7 +546,7 @@ private struct EffectParameterControls: View {
                 }
 
             case .ledFilter:
-                let isOn = (currentParam & 0x0F) != 0
+                let isOn = (currentParam & 0x0F) == 0
                 HStack {
                     Text("AMIGA A500 LED FILTER")
                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
@@ -554,10 +554,10 @@ private struct EffectParameterControls: View {
                     Spacer()
                     Picker("", selection: Binding(
                         get: { isOn },
-                        set: { onChange($0 ? 0x01 : 0x00) }
+                        set: { onChange($0 ? 0x00 : 0x01) }
                     )) {
-                        Text("OFF (E00)").tag(false)
-                        Text("ON (E01)").tag(true)
+                        Text("ON (E00)").tag(true)
+                        Text("OFF (E01)").tag(false)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 170)

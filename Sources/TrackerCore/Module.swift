@@ -331,7 +331,7 @@ public enum EffectReference {
             return String(format: "D%02X  Pattern Break to row %02d", param, row)
         case 0xE:
             switch x {
-            case 0x0: return y == 0 ? "E00  Amiga LED Filter OFF" : "E01  Amiga LED Filter ON"
+            case 0x0: return y == 0 ? "E00  Amiga LED Filter ON" : "E01  Amiga LED Filter OFF"
             case 0x1: return "E1\(String(format: "%X", y))  Fine Portamento Up (\(y))"
             case 0x2: return "E2\(String(format: "%X", y))  Fine Portamento Down (\(y))"
             case 0x5: return "E5\(String(format: "%X", y))  Set Finetune (\(PeriodTable.signedFinetune(from: y)))"

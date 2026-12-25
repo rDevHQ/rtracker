@@ -149,22 +149,28 @@ public enum ModCodec {
             }
         }
         // Also ensure we cover at least the max referenced in active orders
-        let activeMaxPat = orders.max() ?? 0
+        let activeMaxPat = orders.filter { $0 < 128 }.max() ?? 0
+        let activePatternCount = activeMaxPat + 1
         var patternCount = max(activeMaxPat, maxPatternIndex) + 1
 
         let bytesPerPattern = 64 * format.channelCount * 4
         let totalSampleBytes = sampleMetas.reduce(0) { $0 + $1.byteLength }
 
-        // Guard against garbage bytes past songLength in order table inflating patternCount
+        // Guard against garbage bytes past songLength in order table inflating patternCount,
+        // without dropping active patterns when trailing sample data is truncated at EOF
+        // (common on ripped Amiga .mod files).
         let expectedBytes = format.headerSize + patternCount * bytesPerPattern + totalSampleBytes
         if expectedBytes > data.count {
-            let activeExpected = format.headerSize + (activeMaxPat + 1) * bytesPerPattern + totalSampleBytes
-            if activeExpected <= data.count {
-                patternCount = activeMaxPat + 1
-            } else {
-                // Clamp patternCount to whatever fits before sample data (or available bytes)
-                let availForPatterns = max(bytesPerPattern, data.count - format.headerSize - totalSampleBytes)
-                patternCount = max(1, min(patternCount, availForPatterns / bytesPerPattern))
+            if patternCount > activePatternCount {
+                let activeExpected = format.headerSize + activePatternCount * bytesPerPattern + totalSampleBytes
+                if abs(data.count - activeExpected) < abs(data.count - expectedBytes) {
+                    patternCount = activePatternCount
+                }
+            }
+            // Only clamp patternCount if the file is literally too short to hold the patterns themselves.
+            let maxPatternsInFile = max(1, (data.count - format.headerSize) / bytesPerPattern)
+            if patternCount > maxPatternsInFile {
+                patternCount = maxPatternsInFile
             }
         }
 
