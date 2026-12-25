@@ -198,6 +198,19 @@ open build/rTracker.app
 ./scripts/package-dmg.sh
 ```
 
+### Build and Install for the Current User
+
+Quit rTracker, then run this from the repository root:
+
+```bash
+./scripts/install-local.sh
+```
+
+The script uses the Xcode toolchain, builds a release, and installs and opens
+`~/Applications/rTracker.app`. It saves any previous installation in a hidden
+`.rTracker-backup.*` directory in `~/Applications`. Set `DEVELOPER_DIR` if Xcode
+is installed somewhere other than `/Applications/Xcode.app`.
+
 > **Note for sharing unsigned builds:** If macOS Gatekeeper warns on first launch of a downloaded `.dmg`, right-click `rTracker.app` → **Open** (or run `xattr -cr /Applications/rTracker.app` once). Pushing a Git tag like `v1.0.0` also automatically builds and attaches `rTracker.dmg` via GitHub Actions (`.github/workflows/release.yml`).
 
 You can also open `Package.swift` directly in Xcode.
