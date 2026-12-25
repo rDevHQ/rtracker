@@ -23,11 +23,10 @@ struct rTrackerApp: App {
     @StateObject private var trackerRegistry = ActiveTrackerRegistry.shared
 
     var body: some Scene {
-        WindowGroup("rTracker") {
+        Window("rTracker", id: "main") {
             TrackerWindowView()
                 .preferredColorScheme(.dark)
         }
-        .handlesExternalEvents(matching: [])
         .windowStyle(.titleBar)
         .defaultSize(width: 1440, height: 860)
         .commands {
@@ -37,7 +36,7 @@ struct rTrackerApp: App {
                 }
             }
 
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
                 Button("Reset to New 4-Channel Module") { activeVM?.newModule(channels: 4) }
                 Button("Reset to New 8-Channel Module") { activeVM?.newModule(channels: 8) }
                 Divider()
@@ -173,7 +172,7 @@ struct TrackerWindowView: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
-        NSWindow.allowsAutomaticWindowTabbing = true
+        NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.activate(ignoringOtherApps: true)
     }
 
