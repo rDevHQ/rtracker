@@ -13,6 +13,7 @@ final class ActiveTrackerRegistry: ObservableObject {
     }
 
     private var boxes: [WeakBox] = []
+    private var pendingOpenURL: URL?
     @Published private(set) var activeVM: TrackerViewModel?
     @Published private(set) var isPlaying: Bool = false
     @Published private(set) var trackTitle: String = ""
@@ -34,6 +35,35 @@ final class ActiveTrackerRegistry: ObservableObject {
         if activeVM == nil {
             setActive(vm)
         }
+        if let pending = pendingOpenURL {
+            pendingOpenURL = nil
+            Task { @MainActor [weak self, weak vm] in
+                guard let vm else { return }
+                let previousTitle = vm.windowTitle
+                vm.openMod(from: pending)
+                self?.setActive(vm)
+                self?.showWindow(matchingTitles: [previousTitle, vm.windowTitle])
+            }
+        }
+    }
+
+    /// Opens a module file from Finder / external open events in an existing tracker window
+    /// (preferring the active or frontmost tracker window), or queues it for the initial window on cold launch.
+    func openExternalModule(_ url: URL) {
+        prune()
+        guard let vm = preferredOpenTargetVM() else {
+            pendingOpenURL = url
+            return
+        }
+        pendingOpenURL = nil
+        let previousTitle = vm.windowTitle
+        vm.openMod(from: url)
+        setActive(vm)
+        showWindow(matchingTitles: [previousTitle, vm.windowTitle])
+    }
+
+    var hasTrackerWindows: Bool {
+        !trackerWindows().isEmpty
     }
 
     func setActive(_ vm: TrackerViewModel) {
@@ -98,6 +128,36 @@ final class ActiveTrackerRegistry: ObservableObject {
         let visible = trackerWindows().contains { $0.isVisible && !$0.isMiniaturized }
         if isAnyMainWindowVisible != visible {
             isAnyMainWindowVisible = visible
+        }
+    }
+
+    private func preferredOpenTargetVM() -> TrackerViewModel? {
+        let liveVMs = boxes.compactMap(\.vm)
+        if let keyTitle = NSApp.keyWindow?.title,
+           let match = liveVMs.first(where: { $0.windowTitle == keyTitle }) {
+            return match
+        }
+        if let mainTitle = NSApp.mainWindow?.title,
+           let match = liveVMs.first(where: { $0.windowTitle == mainTitle }) {
+            return match
+        }
+        if let activeVM, liveVMs.contains(where: { $0 === activeVM }) {
+            return activeVM
+        }
+        return liveVMs.first
+    }
+
+    private func showWindow(matchingTitles titles: [String]) {
+        NSApp.activate(ignoringOtherApps: true)
+        let mainWindows = trackerWindows()
+        if let matching = mainWindows.first(where: { titles.contains($0.title) }) {
+            if matching.isMiniaturized {
+                matching.deminiaturize(nil)
+            }
+            matching.makeKeyAndOrderFront(nil)
+            isAnyMainWindowVisible = true
+        } else {
+            showMainWindows()
         }
     }
 
