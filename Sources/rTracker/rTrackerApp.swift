@@ -19,6 +19,8 @@ struct rTrackerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @FocusedValue(\.trackerViewModel) private var activeVM
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("showMenuBarPlayer") private var showMenuBarPlayer: Bool = true
+    @StateObject private var trackerRegistry = ActiveTrackerRegistry.shared
 
     var body: some Scene {
         WindowGroup("rTracker") {
@@ -104,6 +106,12 @@ struct rTrackerApp: App {
                 }
                     .disabled(activeVM?.isToolbarMode != true)
                 Divider()
+                Toggle("Show in macOS Menu Bar", isOn: $showMenuBarPlayer)
+                Button("Hide / Show Main Window") {
+                    trackerRegistry.toggleMainWindowVisibility()
+                }
+                    .disabled(!showMenuBarPlayer)
+                Divider()
                 Button("Toggle Amiga LED Filter") { activeVM?.ledFilterEnabled.toggle() }
                     .keyboardShortcut("l", modifiers: .command)
                 Button("Unmute All Channels") { activeVM?.unmuteAll() }
@@ -139,6 +147,13 @@ struct rTrackerApp: App {
         }
         .windowStyle(.titleBar)
         .defaultSize(width: 780, height: 600)
+
+        MenuBarExtra(isInserted: $showMenuBarPlayer) {
+            MenuBarPlayerPopover(registry: trackerRegistry)
+        } label: {
+            MenuBarLabelView(registry: trackerRegistry)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 

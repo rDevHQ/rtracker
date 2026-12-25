@@ -341,7 +341,7 @@ private struct ToolbarLCDDeck: View {
 
 // MARK: - Mini Paula Scope Canvas
 
-private struct ToolbarMiniScope: View {
+struct ToolbarMiniScope: View {
     let scopes: [[Float]]
     let mutedChannels: Set<Int>
     let soloChannels: Set<Int>
@@ -398,7 +398,7 @@ private struct ToolbarMiniScope: View {
 
 // MARK: - Per-Channel Mini Peak Bar
 
-private struct ToolbarChannelBar: View {
+struct ToolbarChannelBar: View {
     let level: Float
     let isMuted: Bool
     let isSolo: Bool
@@ -434,7 +434,7 @@ private struct ToolbarChannelBar: View {
 
 // MARK: - Mini Stereo VU
 
-private struct ToolbarStereoVU: View {
+struct ToolbarStereoVU: View {
     let peakL: Float
     let peakR: Float
 
@@ -467,7 +467,7 @@ private struct ToolbarStereoVU: View {
 
 // MARK: - Compact Icon Button
 
-private struct ToolbarIconButton: View {
+struct ToolbarIconButton: View {
     let icon: String
     let isActive: Bool
     let activeColor: Color

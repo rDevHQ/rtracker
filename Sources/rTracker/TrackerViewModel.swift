@@ -206,6 +206,7 @@ final class TrackerViewModel: ObservableObject {
             }
         }
 
+        ActiveTrackerRegistry.shared.register(self)
         startTelemetryTimer()
     }
 
@@ -364,6 +365,8 @@ final class TrackerViewModel: ObservableObject {
         } else {
             lastObservedSongLoopCount = t.songLoopCount
         }
+
+        ActiveTrackerRegistry.shared.syncSummary(from: self)
     }
 
     // MARK: - Library / Jukebox Playback
@@ -548,6 +551,7 @@ final class TrackerViewModel: ObservableObject {
     }
 
     func playSong() {
+        ActiveTrackerRegistry.shared.setActive(self)
         engine.syncModule(module)
         engine.play(fromOrder: selectedOrderIndex, patternOnly: false)
         midiOutput.startClock(bpm: module.initialBPM)
@@ -555,6 +559,7 @@ final class TrackerViewModel: ObservableObject {
     }
 
     func playPattern() {
+        ActiveTrackerRegistry.shared.setActive(self)
         engine.syncModule(module)
         engine.play(patternOnly: true, patternIndex: editingPatternIndex)
         midiOutput.startClock(bpm: liveBPM)
